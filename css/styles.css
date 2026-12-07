@@ -66,3 +66,18 @@
 .faq-list summary{cursor:pointer;font-weight:800;padding:17px 0;min-height:44px}
 .faq-list p{color:var(--muted);line-height:1.65;margin:0 0 18px}
 @media(max-width:620px){.faq-list details{padding-inline:15px}.service-link{width:100%}.footer-inner{gap:16px}}
+
+/* CRO: mobile contact bar and optional quote details */
+.float-label,.mobile-phone{display:none}
+.quote-extra{margin:0 0 16px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.quote-extra summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:700;font-size:.85rem}
+.quote-extra[open] summary{margin-bottom:12px}
+.service-link{color:#9b4b0b}
+@media(max-width:620px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ .footer{padding-bottom:34px}
+ .float-wa{display:flex;justify-content:center;gap:8px;left:calc(92px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;height:52px;border-radius:12px;background:#146c37;color:white;font-weight:800;box-shadow:0 0 0 10px var(--cream)}
+ .float-wa svg{width:24px;height:24px}.float-label{display:inline;font-size:.9rem}
+ .mobile-phone{display:grid;place-items:center;position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:68px;height:52px;z-index:31;border-radius:12px;background:var(--ink);color:white;font-weight:800;font-size:.85rem;box-shadow:0 0 0 10px var(--cream)}
+ .float-wa:hover{transform:none}html{scroll-padding-bottom:90px}
+}

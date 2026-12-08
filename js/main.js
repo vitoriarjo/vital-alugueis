@@ -6,14 +6,14 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 // Contrato de eventos para integração futura com analytics mediante configuração e consentimento.
 // Não coleta dados pessoais, não envia eventos pela rede e não usa armazenamento.
 function vitalEvent(name, detail = {}) {
-  document.dispatchEvent(new CustomEvent('vital:conversion', {detail:{name,...detail}}));
+  document.dispatchEvent(new CustomEvent('vital:conversion', {detail:{name,page:window.location.pathname,...detail}}));
 }
 let started = false;
-form.addEventListener('input', () => {
+form?.addEventListener('input', () => {
   if (!started) { started = true; vitalEvent('quote_form_started',{section:'orcamento'}); }
 });
-const category = () => document.querySelector('#equipment').value;
-form.addEventListener('submit', event => {
+const category = () => document.querySelector('#equipment')?.value || '';
+form?.addEventListener('submit', event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const get = id => document.getElementById(id).value.trim();
@@ -35,6 +35,7 @@ document.addEventListener('click', e => {
   if (!link) return;
   const href = link.getAttribute('href') || '';
   const section = link.closest('section')?.id || (link.closest('footer') ? 'footer' : link.classList.contains('float-wa') || link.classList.contains('mobile-phone') ? 'floating' : 'header');
+  if (link.dataset.productLink) vitalEvent('equipment_page_clicked',{section,equipment:link.dataset.productLink});
   if (href.startsWith('https://wa.me/')) vitalEvent('whatsapp_clicked',{section, ...(link.dataset.equipment ? {equipment:link.dataset.equipment} : {}),method:'direct'});
   else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section});
   else if (href.startsWith('https://www.google.com/maps/')) vitalEvent(section === 'confianca' ? 'google_profile_clicked' : 'maps_clicked',{section});

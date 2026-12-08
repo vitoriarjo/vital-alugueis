@@ -37,10 +37,10 @@ document.addEventListener('click', e => {
   const section = link.closest('section')?.id || (link.closest('footer') ? 'footer' : link.classList.contains('float-wa') || link.classList.contains('mobile-phone') ? 'floating' : 'header');
   if (href.startsWith('https://wa.me/')) vitalEvent('whatsapp_clicked',{section, ...(link.dataset.equipment ? {equipment:link.dataset.equipment} : {}),method:'direct'});
   else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section});
-  else if (href.startsWith('https://www.google.com/maps/')) vitalEvent('maps_clicked',{section});
+  else if (href.startsWith('https://www.google.com/maps/')) vitalEvent(section === 'confianca' ? 'google_profile_clicked' : 'maps_clicked',{section});
 });
 document.querySelectorAll('.faq-list details').forEach((item,index) => item.addEventListener('toggle', () => {
-  if(item.open) vitalEvent('faq_expanded',{section:'duvidas',question_index:index});
+  if(item.open) vitalEvent('faq_expanded',{section:'duvidas',question_index:index,question:item.querySelector('summary').textContent.trim()});
 }));
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => entries.forEach(entry => {

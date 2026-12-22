@@ -72,7 +72,7 @@ document.querySelectorAll('.faq-list details').forEach((item,index) => item.addE
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => entries.forEach(entry => {
     if (!entry.isIntersecting) return;
-    const equipment = entry.target.querySelector('[data-equipment]')?.dataset.equipment;
+    const equipment = entry.target.querySelector('[data-quote-equipment]')?.dataset.quoteEquipment || entry.target.querySelector('[data-equipment]')?.dataset.equipment;
     if (equipment) vitalEvent('equipment_viewed',{section:'equipamentos',equipment});
     observer.unobserve(entry.target);
   }),{threshold:0.5});

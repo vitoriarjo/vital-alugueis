@@ -24,3 +24,11 @@ test('quote form contract',()=>{
  assert.match(js,/form\.reportValidity\(\)/);
  assert.doesNotMatch(js,/\bfetch\s*\(|sendBeacon|XMLHttpRequest|localStorage|sessionStorage/);
 });
+
+test('navigation anchors and simplified catalog',()=>{
+ const home=read('index.html');
+ for(const path of pages){const s=read(path);for(const m of s.matchAll(/href="(\/?#[^"]+)"/g)){const target=m[1].startsWith('/')?home:s;assert.ok(target.includes('id="'+m[1].split('#')[1]+'"'),path+' '+m[1]);}assert.doesNotMatch(s,/class="contact-choice"/);assert.match(s,/class="container site-nav"/);}
+ assert.equal([...home.matchAll(/data-quote-equipment="/g)].length,3);
+ assert.match(home,/<details class="quote-extra">/);
+ assert.match(read('js/main.js'),/dataset\.quoteEquipment/);
+});

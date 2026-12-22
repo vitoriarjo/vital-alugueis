@@ -50,7 +50,7 @@ document.addEventListener('click', e => {
   if (link.dataset.productLink) vitalEvent('equipment_page_clicked',{section,equipment:link.dataset.productLink});
   if (href.startsWith('https://wa.me/')) vitalEvent('whatsapp_clicked',{section, ...((link.dataset.equipment || pageEquipment) ? {equipment:link.dataset.equipment || pageEquipment} : {}),method:'direct'});
   else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section});
-  else if (href.startsWith('https://www.google.com/maps/')) vitalEvent(section === 'confianca' ? 'google_profile_clicked' : 'maps_clicked',{section});
+  else if (href.startsWith('https://www.google.com/maps/')) vitalEvent((section === 'confianca' || link.dataset.trustLink === 'google') ? 'google_profile_clicked' : 'maps_clicked',{section});
 });
 document.querySelectorAll('.faq-list details').forEach((item,index) => item.addEventListener('toggle', () => {
   if(item.open) vitalEvent('faq_expanded',{section:'duvidas',question_index:index,question:item.querySelector('summary').textContent.trim()});

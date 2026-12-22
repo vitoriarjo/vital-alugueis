@@ -131,3 +131,6 @@
 .service-body{padding:20px}
 .product-grid .hero-copy{padding-bottom:12px}
 }
+
+/* Contact simplification */
+.hero-actions{margin:24px 0 20px}.hero-actions .btn{font-variant-numeric:tabular-nums}@media(max-width:620px){.hero-actions{margin:18px 0 16px}}

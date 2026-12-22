@@ -7,13 +7,25 @@ const equipmentField = document.querySelector('#equipment');
 const allowedEquipment = ['Andaimes','Betoneiras','Escoramentos'];
 const selectedEquipment = new URLSearchParams(window.location.search).get('equipamento');
 if (equipmentField && allowedEquipment.includes(selectedEquipment)) equipmentField.value = selectedEquipment;
+const campaignParams = new URLSearchParams(window.location.search);
+const allowedSources = new Set(['google','bing','instagram','facebook','whatsapp','direct','referral','other']);
+const rawSource = (campaignParams.get('utm_source') || '').toLowerCase();
+let acquisitionSource = allowedSources.has(rawSource) ? rawSource : rawSource ? 'other' : 'direct';
+if (!rawSource && document.referrer) {
+  try {
+    const ref = new URL(document.referrer);
+    if (ref.origin !== window.location.origin) acquisitionSource = /(^|\.)google\.[a-z.]+$/.test(ref.hostname) ? 'google' : /(^|\.)bing\.com$/.test(ref.hostname) ? 'bing' : 'referral';
+    else acquisitionSource = 'internal';
+  } catch {}
+}
 const pageEquipment = {'/andaimes/':'Andaimes','/betoneiras/':'Betoneiras','/escoramentos/':'Escoramentos'}[window.location.pathname.replace(/\/?$/, '/')];
 
 // Contrato de eventos para integração futura com analytics mediante configuração e consentimento.
 // Não coleta dados pessoais, não envia eventos pela rede e não usa armazenamento.
 function vitalEvent(name, detail = {}) {
-  document.dispatchEvent(new CustomEvent('vital:conversion', {detail:{name,page:window.location.pathname,...detail}}));
+  document.dispatchEvent(new CustomEvent('vital:conversion', {detail:{name,page:window.location.pathname,source:acquisitionSource,...detail}}));
 }
+vitalEvent('page_viewed', pageEquipment ? {equipment:pageEquipment} : {});
 let started = false;
 form?.addEventListener('input', () => {
   if (!started) { started = true; vitalEvent('quote_form_started',{section:'orcamento'}); }
@@ -32,6 +44,7 @@ form?.addEventListener('submit', event => {
   if (get('details')) lines.push('*Detalhes:* '+get('details'));
   lines.push('Gostaria de confirmar a entrega grátis para o local da obra.');
   if (allowedEquipment.includes(selectedEquipment)) lines.push('Origem: página de '+selectedEquipment.toLowerCase()+'.');
+  else lines.push('Origem: site Vital Aluguéis.');
   const url = 'https://wa.me/'+PHONE+'?text='+encodeURIComponent(lines.join('\n'));
   document.querySelector('#quote-status').textContent = 'Abrindo o WhatsApp para você revisar e enviar a mensagem.';
   vitalEvent('quote_form_submitted',{section:'orcamento',equipment:category()});
@@ -42,18 +55,19 @@ document.addEventListener('click', e => {
   const link = e.target.closest('a');
   if (!link) return;
   const href = link.getAttribute('href') || '';
-  const section = link.closest('section')?.id || (link.closest('footer') ? 'footer' : link.classList.contains('float-wa') || link.classList.contains('mobile-phone') ? 'floating' : 'header');
+  const section = link.closest('section')?.id || (link.closest('.trust-quick') ? 'trust_quick' : link.closest('.strip') ? 'equipment_strip' : '') || (link.closest('footer') ? 'footer' : link.classList.contains('float-wa') || link.classList.contains('mobile-phone') ? 'floating' : 'header');
   if (equipmentField && allowedEquipment.includes(link.dataset.quoteEquipment)) {
     equipmentField.value = link.dataset.quoteEquipment;
     vitalEvent('quote_equipment_selected',{section,equipment:equipmentField.value});
   }
+  if (link.classList.contains('hero-quote-link')) vitalEvent('quote_navigation_clicked',{section,equipment:pageEquipment});
   if (link.dataset.productLink) vitalEvent('equipment_page_clicked',{section,equipment:link.dataset.productLink});
   if (href.startsWith('https://wa.me/')) vitalEvent('whatsapp_clicked',{section, ...((link.dataset.equipment || pageEquipment) ? {equipment:link.dataset.equipment || pageEquipment} : {}),method:'direct'});
   else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section});
   else if (href.startsWith('https://www.google.com/maps/')) vitalEvent((section === 'confianca' || link.dataset.trustLink === 'google') ? 'google_profile_clicked' : 'maps_clicked',{section});
 });
 document.querySelectorAll('.faq-list details').forEach((item,index) => item.addEventListener('toggle', () => {
-  if(item.open) vitalEvent('faq_expanded',{section:'duvidas',question_index:index,question:item.querySelector('summary').textContent.trim()});
+  if(item.open) vitalEvent('faq_expanded',{section:'duvidas',question_index:index});
 }));
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => entries.forEach(entry => {

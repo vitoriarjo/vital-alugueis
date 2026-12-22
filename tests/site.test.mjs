@@ -8,7 +8,7 @@ for(const path of pages) test(path+' contact and SEO integrity',()=>{
  assert.match(s,/href="tel:\+5585988333415"/);
  assert.match(s,/href="https:\/\/wa\.me\/5585996892438/);
  assert.doesNotMatch(s,/wa\.me\/5585988333415|tel:\+5585996892438/);
- assert.match(s,/class="contact-choice"/);
+ assert.match(s,/class="hero-actions"/);
  assert.equal([...s.matchAll(/<h1\b/g)].length,1);
  const canonical=s.match(/rel="canonical" href="([^"]+)"/)[1];
  assert.ok(read('sitemap.xml').includes('<loc>'+canonical+'</loc>'));

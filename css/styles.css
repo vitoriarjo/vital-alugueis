@@ -98,3 +98,36 @@
 
 /* Sprint 08 — explicit contact channels */
 .contact-choice{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 18px;color:#fff;font-size:.9rem}.contact-choice a{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:3px}.contact-choice strong{font-weight:800}@media(max-width:620px){.contact-choice{display:grid;gap:0}.contact-choice a{min-height:44px}.hero-actions .btn{white-space:normal;text-align:center}}
+
+/* Sprint 09 — visual hierarchy and compact mobile journey */
+:root{--section-space:clamp(48px,7vw,88px);--muted:#526469}
+.section{padding-block:var(--section-space)}
+.section-title{letter-spacing:-.04em;max-width:800px}
+.hero-copy h1{letter-spacing:-.055em}
+.hero-actions{margin:24px 0 8px}
+.contact-choice{margin:4px 0 16px;gap:4px 18px}
+.contact-choice a{font-size:.88rem}
+.hero-proof{gap:12px 20px}
+.service-grid{align-items:stretch}
+.service-body{gap:6px}
+.service-body .service-link,.service-body .product-detail-link,.service-body .quote-category-link{margin-top:0}
+.service-body .quote-category-link{margin-top:auto}
+.service-art{background:linear-gradient(145deg,#e7ece9,#f5f3eb)}
+.service-count{color:#526469}
+.catalog-guide article,.trust-grid article,.rental-steps li{border-radius:16px}
+.catalog-guide h3,.trust-grid h3{letter-spacing:-.02em}
+.trust-section{padding-bottom:var(--section-space)}
+.footer a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){
+.hero-copy{padding-top:28px;padding-bottom:28px}
+.hero-copy h1{font-size:clamp(2rem,8.8vw,3rem);margin:16px 0}
+.hero-actions{margin:18px 0 6px}
+.contact-choice{margin:0 0 12px}
+.contact-choice a{min-height:44px}
+.hero-proof{gap:8px 12px;font-size:.8rem}
+.trust-quick-inner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.trust-quick-inner a{grid-column:1/-1}
+.strip-items{gap:8px 16px}
+.service-body{padding:20px}
+.product-grid .hero-copy{padding-bottom:12px}
+}

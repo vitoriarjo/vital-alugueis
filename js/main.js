@@ -20,8 +20,8 @@ if (!rawSource && document.referrer) {
 }
 const pageEquipment = {'/andaimes/':'Andaimes','/betoneiras/':'Betoneiras','/escoramentos/':'Escoramentos'}[window.location.pathname.replace(/\/?$/, '/')];
 
-// Contrato de eventos para integração futura com analytics mediante configuração e consentimento.
-// Não coleta dados pessoais, não envia eventos pela rede e não usa armazenamento.
+// Eventos locais: o adaptador de analytics (quando habilitado e consentido) filtra e envia apenas dados permitidos.
+// Este módulo não envia dados analíticos pela rede nem usa armazenamento.
 function vitalEvent(name, detail = {}) {
   document.dispatchEvent(new CustomEvent('vital:conversion', {detail:{name,page:window.location.pathname,source:acquisitionSource,...detail}}));
 }
@@ -63,7 +63,7 @@ document.addEventListener('click', e => {
   if (link.classList.contains('hero-quote-link')) vitalEvent('quote_navigation_clicked',{section,equipment:pageEquipment});
   if (link.dataset.productLink) vitalEvent('equipment_page_clicked',{section,equipment:link.dataset.productLink});
   if (href.startsWith('https://wa.me/')) vitalEvent('whatsapp_clicked',{section, ...((link.dataset.equipment || pageEquipment) ? {equipment:link.dataset.equipment || pageEquipment} : {}),method:'direct'});
-  else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section});
+  else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section,...(pageEquipment ? {equipment:pageEquipment} : {})});
   else if (href.startsWith('https://www.google.com/maps/')) vitalEvent((section === 'confianca' || link.dataset.trustLink === 'google') ? 'google_profile_clicked' : 'maps_clicked',{section});
 });
 document.querySelectorAll('.faq-list details').forEach((item,index) => item.addEventListener('toggle', () => {

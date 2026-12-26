@@ -131,3 +131,88 @@ test('consented visit source persists through product navigation',()=>{
  product.emit({name:'phone_clicked',source:'internal'});
  assert.equal(product.requests.length,1);
 });
+
+import { configureSeo } from '../scripts/configure-seo.mjs';
+
+test('SEO metadata, structured data, catalog links and sitemap are coherent', () => {
+ const base='https://vital-alugueis.netlify.app/';
+ const canonicalSet=new Set(),titles=new Set(),descriptions=new Set();
+ let business;
+ for(const p of pages) {
+  const s=read(p), slug=p==='index.html'?'':p.replace('index.html',''), canonical=base+slug;
+  const image=base+(slug?slug.slice(0,-1)+'.webp':'hero.webp');
+  assert.equal(s.match(/rel="canonical" href="([^"]+)"/)[1],canonical);
+  assert.equal(s.match(/property="og:url" content="([^"]+)"/)[1],canonical);
+  assert.equal(s.match(/property="og:image" content="([^"]+)"/)[1],image);
+  assert.equal(s.match(/name="twitter:image" content="([^"]+)"/)[1],image);
+  assert.match(s,/property="og:image:alt" content="Imagem ilustrativa/);
+  assert.match(s,/name="robots" content="index, follow"/);
+  assert.ok(s.includes('src="/'+image.slice(base.length)+'"'));
+  const title=s.match(/<title>([^<]+)<\/title>/)[1];
+  const desc=s.match(/name="description" content="([^"]+)"/)[1];
+  assert.match(title,/Caucaia/);assert.match(desc,/Caucaia/);
+  canonicalSet.add(canonical);titles.add(title);descriptions.add(desc);
+  const g=JSON.parse(s.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const b=g.find(n=>n['@type']==='LocalBusiness');
+  assert.equal(b['@id'],base+'#empresa');
+  assert.equal(b.telephone,'+55-85-98833-3415');
+  assert.equal(b.contactPoint.url,'https://wa.me/5585996892438');
+  assert.equal(b.address.addressLocality,'Caucaia');
+  assert.equal(b.areaServed.name,'Caucaia');
+  assert.equal(b.address.streetAddress,'Rua São Thomáz de Aquino, 42');
+  if(business) assert.deepEqual(b,business);
+  else business=b;
+  const page=g.find(n=>n['@type']==='WebPage');
+  assert.equal(page.url,canonical);assert.equal(page.name,title);assert.equal(page.description,desc);
+  assert.equal(page.isPartOf['@id'],base+'#website');
+  if (!slug) {
+   const site=g.find(n=>n['@type']==='WebSite');
+   assert.equal(site.name,'Vital Aluguéis');
+   assert.equal(page.mainEntity['@id'],b['@id']);
+  } else {
+   const service=g.find(n=>n['@type']==='Service'), crumb=g.find(n=>n['@type']==='BreadcrumbList');
+   assert.equal(service.provider['@id'],b['@id']);
+   assert.equal(page.mainEntity['@id'],service['@id']);
+   assert.equal(service.url,canonical);
+   assert.equal(crumb.itemListElement.at(-1).item,canonical);
+   assert.equal(page.breadcrumb['@id'],crumb['@id']);
+  }
+  assert.doesNotMatch(JSON.stringify(g),/aggregateRating|openingHoursSpecification|priceRange/);
+ }
+ assert.equal(titles.size,pages.length);assert.equal(descriptions.size,pages.length);
+ const urls=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+ assert.deepEqual(new Set(urls),canonicalSet);
+ assert.equal(urls.length,pages.length);
+ assert.match(read('robots.txt'),/Sitemap: https:\/\/vital-alugueis\.netlify\.app\/sitemap\.xml/);
+ for(const name of ['andaimes','betoneiras','escoramentos']) {
+  assert.match(read('index.html'),new RegExp('href="/'+name+'/"[^>]*>Ver '+name+'</a>'));
+ }
+});
+
+test('SEO build only inserts a verification token into the production home, and prevents preview indexing',()=>{
+ const html=read('index.html'), token='test_token-123';
+ const prod=configureSeo(html,{production:true,token,isHome:true});
+ assert.match(prod,/name="robots" content="index, follow"/);
+ assert.match(prod,/name="google-site-verification" content="test_token-123"/);
+ assert.equal(configureSeo(prod,{production:true,token,isHome:true}),prod);
+ const preview=configureSeo(prod,{production:false,token,isHome:true});
+ assert.match(preview,/name="robots" content="noindex, follow"/);
+ assert.doesNotMatch(preview,/google-site-verification/);
+ assert.doesNotMatch(configureSeo(read('andaimes/index.html'),{production:true,token}),/google-site-verification/);
+ assert.doesNotMatch(configureSeo(html,{production:true,isHome:true}),/google-site-verification/);
+ assert.throws(()=>configureSeo(html,{production:true,token:'"><script>',isHome:true}),/verification token/);
+ assert.throws(()=>configureSeo('<html></html>',{production:true}),/robots meta/);
+});
+
+test('Google Business Profile attribution is allowlisted and preserved across a visit',()=>{
+ assert.match(read('js/main.js'),/allowedSources = new Set\(\['google','google_business'/);
+ const h=analyticsHarness();
+ h.emit({name:'page_viewed',source:'google_business'});
+ h.click('analytics-accept');
+ h.emit({name:'whatsapp_clicked',source:'google_business',method:'direct'});
+ const target=analyticsHarness({pathname:'/betoneiras/',local:h.local,session:h.session});
+ target.emit({name:'page_viewed',source:'internal',equipment:'Betoneiras'});
+ assert.equal(h.requests[2].data.properties.visit_source,'google_business');
+ assert.equal(target.requests[0].data.properties.visit_source,'google_business');
+ assert.equal(target.requests[0].data.properties.source,'internal');
+});

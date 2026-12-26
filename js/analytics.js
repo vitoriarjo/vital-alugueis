@@ -22,7 +22,7 @@
   const names = new Set(['page_viewed','equipment_viewed','equipment_page_clicked','quote_equipment_selected',
     'quote_navigation_clicked','quote_form_started','quote_form_submitted','whatsapp_clicked',
     'phone_clicked','google_profile_clicked','maps_clicked','faq_expanded']);
-  const equipment = new Set(['Andaimes','Betoneiras','Escoramentos']);
+  const equipment = new Set(['Andaimes','Betoneiras','Escoramentos','Mais de um equipamento','Outro / consultar']);
   const sources = new Set(['google','google_business','bing','instagram','facebook','whatsapp','direct','referral','other','internal']);
   const sections = new Set(['inicio','equipamentos','como-alugar','orcamento','localizacao','duvidas',
     'orientacoes','confianca','outros-equipamentos','trust_quick','equipment_strip','footer','floating','header']);
@@ -39,6 +39,7 @@
     if (equipment.has(detail.equipment)) props.equipment = detail.equipment;
     if (sections.has(detail.section)) props.section = detail.section;
     if (['direct','form'].includes(detail.method)) props.method = detail.method;
+    if (detail.name === 'quote_form_submitted' && ['basico','completo'].includes(detail.detail_level)) props.detail_level = detail.detail_level;
     if (Number.isInteger(detail.question_index) && detail.question_index >= 0 && detail.question_index < 50) {
       props.question_index = detail.question_index;
     }

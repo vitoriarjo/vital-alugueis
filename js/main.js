@@ -8,7 +8,7 @@ const allowedEquipment = ['Andaimes','Betoneiras','Escoramentos'];
 const selectedEquipment = new URLSearchParams(window.location.search).get('equipamento');
 if (equipmentField && allowedEquipment.includes(selectedEquipment)) equipmentField.value = selectedEquipment;
 const campaignParams = new URLSearchParams(window.location.search);
-const allowedSources = new Set(['google','bing','instagram','facebook','whatsapp','direct','referral','other']);
+const allowedSources = new Set(['google','google_business','bing','instagram','facebook','whatsapp','direct','referral','other']);
 const rawSource = (campaignParams.get('utm_source') || '').toLowerCase();
 let acquisitionSource = allowedSources.has(rawSource) ? rawSource : rawSource ? 'other' : 'direct';
 if (!rawSource && document.referrer) {

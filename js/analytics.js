@@ -23,7 +23,7 @@
     'quote_navigation_clicked','quote_form_started','quote_form_submitted','whatsapp_clicked',
     'phone_clicked','google_profile_clicked','maps_clicked','faq_expanded']);
   const equipment = new Set(['Andaimes','Betoneiras','Escoramentos']);
-  const sources = new Set(['google','bing','instagram','facebook','whatsapp','direct','referral','other','internal']);
+  const sources = new Set(['google','google_business','bing','instagram','facebook','whatsapp','direct','referral','other','internal']);
   const sections = new Set(['inicio','equipamentos','como-alugar','orcamento','localizacao','duvidas',
     'orientacoes','confianca','outros-equipamentos','trust_quick','equipment_strip','footer','floating','header']);
   const path = window.location.pathname.replace(/\/?$/, '/');

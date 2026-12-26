@@ -216,3 +216,91 @@ test('Google Business Profile attribution is allowlisted and preserved across a 
  assert.equal(target.requests[0].data.properties.visit_source,'google_business');
  assert.equal(target.requests[0].data.properties.source,'internal');
 });
+
+function commercialHarness({pathname='/',search='',referrer='',fields={},valid=true,uuid='aabbccdd-1234-4567-8901-123456789abc'}={}){
+ const events=[],navigations=[],documentListeners={},formListeners={};
+ const inputs=Object.fromEntries(['equipment','quantity','neighborhood','customer','duration','needed-when','details'].map(id=>[id,{value:fields[id]||''}]));
+ const status={textContent:''};
+ const form={reportValidity:()=>valid,addEventListener:(name,fn)=>formListeners[name]=fn};
+ const document={
+  referrer,
+  querySelector:s=>({'#quote-form':pathname==='/'?form:null,'#year':{textContent:''},'#equipment':pathname==='/'?inputs.equipment:null,'#quote-status':status})[s]||null,
+  getElementById:id=>inputs[id]||null,
+  querySelectorAll:()=>[],
+  addEventListener:(name,fn)=>documentListeners[name]=fn,
+  dispatchEvent:e=>events.push(e.detail)
+ };
+ const window={location:{pathname,search,origin:'https://vital-alugueis.netlify.app',assign:url=>navigations.push(url)},crypto:uuid?{randomUUID:()=>uuid}:undefined};
+ class CustomEvent {constructor(name,{detail}){this.name=name;this.detail=detail;}}
+ runInNewContext(read('js/main.js'),{document,window,CustomEvent,URL,URLSearchParams,WeakMap});
+ return {events,navigations,inputs,status,submit:()=>formListeners.submit({preventDefault(){}}),click:link=>documentListeners.click({target:{closest:()=>link}})};
+}
+function waLink(href,equipment){
+ return {href,dataset:equipment?{equipment}:{},getAttribute(){return this.href},setAttribute(name,value){this.href=value},closest:s=>s==='section'?{id:'inicio'}:null,classList:{contains:()=>false}};
+}
+function whatsappMessage(url){return new URL(url).searchParams.get('text');}
+
+test('qualified form prepares WhatsApp with commercial reference, source, quantity, locality and timing',()=>{
+ const h=commercialHarness({search:'?utm_source=google_business',fields:{equipment:'Andaimes',quantity:'10 peças',neighborhood:'Centro, Caucaia',duration:'15 dias','needed-when':'Esta semana',customer:'Exemplo',details:'Detalhe\ncom quebra'}});
+ h.submit();
+ assert.equal(h.navigations.length,1);
+ const msg=whatsappMessage(h.navigations[0]);
+ assert.match(msg,/\*Equipamento:\* Andaimes/);assert.match(msg,/\*Quantidade:\* 10 peças/);
+ assert.match(msg,/\*Quando precisa:\* Esta semana/);assert.match(msg,/\*Período:\* 15 dias/);
+ assert.match(msg,/\*Local da obra:\* Centro, Caucaia/);
+ assert.match(msg,/\*Referência:\* VTL-AABBCCDD12344567/);
+ assert.match(msg,/\*Acesso nesta página:\* Perfil da Empresa no Google/);
+ assert.match(msg,/Detalhe com quebra/);
+ const submit=h.events.find(e=>e.name==='quote_form_submitted');
+ assert.equal(submit.detail_level,'completo');
+ assert.doesNotMatch(JSON.stringify(h.events),/VTL-|Exemplo|Centro, Caucaia|10 peças|Detalhe|Esta semana/);
+ assert.equal(h.events.filter(e=>e.name==='whatsapp_clicked').length,1);
+ h.submit();
+ assert.equal(whatsappMessage(h.navigations[1]).match(/VTL-[A-F0-9]+/)[0],msg.match(/VTL-[A-F0-9]+/)[0]);
+});
+
+test('basic quote remains valid with equipment alone; other and mixed equipment stay supported',()=>{
+ for(const equipment of ['Betoneiras','Mais de um equipamento','Outro / consultar']){
+  const h=commercialHarness({fields:{equipment,duration:'Quero consultar'}});
+  h.submit();
+  assert.equal(h.navigations.length,1);
+  const msg=whatsappMessage(h.navigations[0]);
+  assert.ok(msg.includes(equipment));
+  assert.doesNotMatch(msg,/Quantidade:|Quando precisa:|Local da obra:|Período:/);
+  assert.equal(h.events.find(e=>e.name==='quote_form_submitted').detail_level,'basico');
+ }
+ const bad=commercialHarness({fields:{equipment:'desconhecido'},valid:true});bad.submit();assert.equal(bad.navigations.length,0);
+ const invalid=commercialHarness({fields:{equipment:'Andaimes'},valid:false});invalid.submit();assert.equal(invalid.navigations.length,0);
+});
+
+test('direct WhatsApp keeps configured number, adds context once, and works without crypto',()=>{
+ const h=commercialHarness({pathname:'/escoramentos/',search:'?utm_source=instagram'});
+ const link=waLink('https://wa.me/5585996892438?text=Consulta','Escoramentos');
+ h.click(link);const first=whatsappMessage(link.href);
+ h.click(link);const second=whatsappMessage(link.href);
+ assert.equal(first,second);
+ assert.match(first,/Consulta/);assert.match(first,/Escoramentos/);assert.match(first,/contato direto/);assert.match(first,/Instagram/);
+ assert.equal((first.match(/VTL-/g)||[]).length,1);
+ assert.equal(new URL(link.href).pathname,'/5585996892438');
+ const fallback=commercialHarness({pathname:'/andaimes/',uuid:null});
+ const bare=waLink('https://wa.me/5585996892438');fallback.click(bare);
+ assert.match(whatsappMessage(bare.href),/Site Vital Aluguéis/);
+ assert.doesNotMatch(whatsappMessage(bare.href),/Referência:/);
+ const other=waLink('https://wa.me/5585000000000?text=Outro');h.click(other);
+ assert.equal(other.href,'https://wa.me/5585000000000?text=Outro');
+});
+
+test('commercial analytics keeps only category and approved detail level, never reference or quote values',()=>{
+ const h=analyticsHarness();
+ h.emit({name:'page_viewed',source:'google_business'});h.click('analytics-accept');
+ h.emit({name:'quote_form_submitted',source:'google_business',equipment:'Mais de um equipamento',detail_level:'completo',reference:'VTL-PRIVATE',quantity:'PRIVATE',needed_when:'PRIVATE'});
+ h.emit({name:'quote_form_submitted',source:'google_business',equipment:'Outro / consultar',detail_level:'PRIVATE'});
+ const a=h.requests[1].data.properties,b=h.requests[2].data.properties;
+ assert.equal(a.equipment,'Mais de um equipamento');assert.equal(a.detail_level,'completo');
+ assert.equal(b.equipment,'Outro / consultar');assert.equal(b.detail_level,undefined);
+ assert.doesNotMatch(h.requests[1].options.body,/VTL-|PRIVATE/);
+ assert.doesNotMatch(h.requests[2].options.body,/PRIVATE/);
+ assert.match(read('index.html'),/id="needed-when" name="needed-when"/);
+ assert.doesNotMatch(read('index.html'),/id="needed-when"[^>]*required/);
+ for(const p of pages) assert.doesNotMatch(read(p),/href="https:\/\/wa\.me\/5585996892438"/);
+});

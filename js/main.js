@@ -105,10 +105,10 @@ document.addEventListener('click', e => {
   if (link.dataset.productLink) vitalEvent('equipment_page_clicked',{section,equipment:link.dataset.productLink});
   if (href.startsWith('https://wa.me/')) {
     prepareDirectContact(link, href);
-    vitalEvent('whatsapp_clicked',{section, ...((link.dataset.equipment || pageEquipment) ? {equipment:link.dataset.equipment || pageEquipment} : {}),method:'direct'});
+    vitalEvent('whatsapp_clicked',{section, ...((link.dataset.equipment || pageEquipment) ? {equipment:link.dataset.equipment || pageEquipment} : {}),method:'direct',...(link.dataset.contactPurpose === 'equipment_photos' ? {purpose:'equipment_photos'} : {})});
   }
   else if (href.startsWith('tel:')) vitalEvent('phone_clicked',{section,...(pageEquipment ? {equipment:pageEquipment} : {})});
-  else if (href.startsWith('https://www.google.com/maps/')) vitalEvent((section === 'confianca' || link.dataset.trustLink === 'google') ? 'google_profile_clicked' : 'maps_clicked',{section});
+  else if (href.startsWith('https://www.google.com/maps/')) vitalEvent(link.dataset.trustLink === 'google' ? 'google_profile_clicked' : 'maps_clicked',{section});
 });
 document.querySelectorAll('.faq-list details').forEach((item,index) => item.addEventListener('toggle', () => {
   if(item.open) vitalEvent('faq_expanded',{section:'duvidas',question_index:index});

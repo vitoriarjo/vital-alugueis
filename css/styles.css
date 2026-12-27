@@ -158,3 +158,9 @@
 .analytics-actions button{flex:1;padding:10px 12px;border:1px solid #52666c;border-radius:8px;background:#fff;color:#142a32;font-weight:700;min-height:44px}
 .analytics-actions button:last-child{background:#f48a2a;border-color:#52666c}
 .analytics-actions button:focus-visible,.analytics-preferences:focus-visible{outline:3px solid #b75a08;outline-offset:3px}
+
+/* Sprint 14 — verified business profile and equipment photo requests. */
+.location-profile{margin:0 0 12px}
+.location-profile .product-detail-link{font-size:.95rem;min-height:44px}
+.trust-inline-link{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.trust-inline-link:focus-visible,.location-profile a:focus-visible{outline:3px solid #b75a08;outline-offset:3px;border-radius:3px}

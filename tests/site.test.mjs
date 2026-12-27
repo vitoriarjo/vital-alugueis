@@ -362,3 +362,42 @@ test('trust interactions classify destination and photo intent separately withou
  assert.equal(a.requests[3].data.properties.purpose,undefined);
  assert.doesNotMatch(JSON.stringify(a.requests),/PRIVATE/);
 });
+
+test('brand and favicon are consistent, with an accessible homepage link on all routes',()=>{
+ const logo=read('assets/vital-mark.svg');
+ assert.match(logo,/<svg[^>]*viewBox="0 0 48 48"/);
+ assert.doesNotMatch(logo,/<script|https?:\/\/(?!www\.w3\.org)/);
+ for(const p of pages){
+   const html=read(p);
+   assert.match(html,/<link rel="icon" href="\/assets\/vital-mark\.svg" type="image\/svg\+xml">/);
+   assert.match(html,/<a href="[^"]+" class="brand" aria-label="Vital Aluguéis - início"><img class="brand-mark" src="\/assets\/vital-mark\.svg" alt="" width="44" height="44">/);
+   assert.equal((html.match(/src="\/assets\/vital-mark\.svg"/g)||[]).length,2);
+   assert.doesNotMatch(html,/vital\. aluguéis|visual-badge|service-count|hero-photo-label|illustration-label/);
+ }
+});
+
+test('every product photo has a figure, intrinsic size and a visible flow caption',()=>{
+ const dimensions={hero:[1200,800],andaimes:[664,800],betoneiras:[800,533],escoramentos:[591,800]};
+ for(const p of pages){
+   const s=read(p);
+   const images=[...s.matchAll(/<figure class="(?:hero-visual|service-art)"><img([^>]+)><figcaption class="image-caption">Imagem ilustrativa<\/figcaption><\/figure>/g)];
+   assert.equal(images.length,p==='index.html'?4:1);
+   for(const [,attrs] of images){
+     const slug=attrs.match(/src="\/([a-z]+)\.webp"/)[1];
+     const [w,h]=dimensions[slug];
+     assert.match(attrs,new RegExp('width="'+w+'" height="'+h+'"'));
+     assert.match(attrs,/alt="Imagem ilustrativa/);
+     if(slug==='hero'||p!=='index.html'){
+       assert.match(attrs,/fetchpriority="high"/);
+       assert.doesNotMatch(attrs,/loading="lazy"/);
+     }else assert.match(attrs,/loading="lazy"/);
+   }
+   assert.equal((s.match(/fonts\.googleapis\.com\/css2\?/g)||[]).length,1);
+   assert.match(s,/family=Manrope:wght@400\.\.800&amp;display=swap/);
+ }
+ const css=read('css/styles.css');
+ assert.match(css,/\.image-caption\{position:static;/);
+ assert.match(css,/\.hero-visual\{align-self:center;/);
+ assert.doesNotMatch(css,/\.hero-visual\s*\{[^}]*display:none/);
+ assert.doesNotMatch(css,/\.hero-photo-label|\.illustration-label/);
+});

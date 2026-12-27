@@ -39,6 +39,7 @@
     if (equipment.has(detail.equipment)) props.equipment = detail.equipment;
     if (sections.has(detail.section)) props.section = detail.section;
     if (['direct','form'].includes(detail.method)) props.method = detail.method;
+    if (detail.name === 'whatsapp_clicked' && detail.purpose === 'equipment_photos') props.purpose = 'equipment_photos';
     if (detail.name === 'quote_form_submitted' && ['basico','completo'].includes(detail.detail_level)) props.detail_level = detail.detail_level;
     if (Number.isInteger(detail.question_index) && detail.question_index >= 0 && detail.question_index < 50) {
       props.question_index = detail.question_index;

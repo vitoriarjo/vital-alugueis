@@ -304,3 +304,61 @@ test('commercial analytics keeps only category and approved detail level, never 
  assert.doesNotMatch(read('index.html'),/id="needed-when"[^>]*required/);
  for(const p of pages) assert.doesNotMatch(read(p),/href="https:\/\/wa\.me\/5585996892438"/);
 });
+
+test('verified profile and direction links point to the same real business; no unverified ratings',()=>{
+ const id='ChIJZTPDt9m0wAcRFWy_YRw72tQ';
+ const decode=s=>s.replace(/&amp;/g,'&');
+ for(const p of pages){
+  const s=read(p);
+  const graph=JSON.parse(s.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const business=graph.find(n=>n['@type']==='LocalBusiness');
+  const maps=Array.from(s.matchAll(/<a[^>]+href="([^"]+)"[^>]*data-trust-link="google"[^>]*>/g));
+  assert.equal(maps.length,1,p);
+  const href=decode(maps[0][1]), url=new URL(href);
+  assert.equal(url.origin,'https://www.google.com');assert.equal(url.pathname,'/maps/search/');
+  assert.equal(url.searchParams.get('api'),'1');assert.equal(url.searchParams.get('query_place_id'),id);
+  assert.equal(business.hasMap,href);assert.deepEqual(business.sameAs,[href]);
+  assert.doesNotMatch(JSON.stringify(graph),/aggregateRating|reviewRating|"review":/);
+  assert.match(s,/Imagem ilustrativa/);
+ }
+ const home=read('index.html');
+ const dir=decode(home.match(/<a[^>]+href="([^"]+)"[^>]*data-trust-link="directions"/)[1]);
+ const u=new URL(dir);
+ assert.equal(u.pathname,'/maps/dir/');assert.equal(u.searchParams.get('api'),'1');
+ assert.equal(u.searchParams.get('destination_place_id'),id);
+ assert.match(home,/Traçar rota no Google Maps/);
+});
+
+test('all routes offer a genuine equipment-photo request without claiming stock',()=>{
+ for(const p of pages){
+  const s=read(p);
+  const links=Array.from(s.matchAll(/<a[^>]+data-contact-purpose="equipment_photos"[^>]+href="([^"]+)"/g));
+  assert.equal(links.length,1,p);
+  const u=new URL(links[0][1]);assert.equal(u.origin,'https://wa.me');assert.equal(u.pathname,'/5585996892438');
+  assert.match(u.searchParams.get('text'),/fotos atuais/);
+  if(p!=='index.html') assert.match(u.searchParams.get('text'),new RegExp(p.split('/')[0]));
+ }
+ const h=commercialHarness({pathname:'/andaimes/'});
+ const link=waLink('https://wa.me/5585996892438?text=Fotos%20atuais','Andaimes');
+ link.dataset.contactPurpose='equipment_photos';
+ h.click(link);
+ assert.equal(h.events.find(e=>e.name==='whatsapp_clicked').purpose,'equipment_photos');
+ assert.match(whatsappMessage(link.href),/Fotos atuais/);
+});
+
+test('trust interactions classify destination and photo intent separately without private values',()=>{
+ const h=commercialHarness({pathname:'/andaimes/'});
+ const profileLink=waLink('https://www.google.com/maps/search/?api=1&query_place_id=ChIJZTPDt9m0wAcRFWy_YRw72tQ');
+ profileLink.dataset.trustLink='google';h.click(profileLink);
+ const directions=waLink('https://www.google.com/maps/dir/?api=1&destination_place_id=ChIJZTPDt9m0wAcRFWy_YRw72tQ');
+ directions.dataset.trustLink='directions';h.click(directions);
+ assert.deepEqual(h.events.map(e=>e.name),['page_viewed','google_profile_clicked','maps_clicked']);
+ const a=analyticsHarness();
+ a.emit({name:'page_viewed',source:'direct'});a.click('analytics-accept');
+ a.emit({name:'whatsapp_clicked',source:'direct',equipment:'Andaimes',purpose:'equipment_photos',method:'direct',reference:'PRIVATE'});
+ a.emit({name:'whatsapp_clicked',source:'direct',purpose:'PRIVATE',method:'direct'});
+ assert.equal(a.requests[1].data.properties.purpose,'equipment_photos');
+ assert.equal(a.requests[2].data.properties.purpose,'equipment_photos');
+ assert.equal(a.requests[3].data.properties.purpose,undefined);
+ assert.doesNotMatch(JSON.stringify(a.requests),/PRIVATE/);
+});

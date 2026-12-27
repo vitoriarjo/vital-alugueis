@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Vital Aluguéis</title>
+  <rect width="48" height="48" rx="11" fill="#142a32"/>
+  <!-- Two structural members form the V; the chamfer evokes an I-beam. -->
+  <path fill="#f48a2a" d="M8 11h10l9 23-5 7L8 11Z"/>
+  <path fill="#fff8ed" d="M30 11h10L27 38l-5-11 8-16Z"/>
+  <path fill="#f48a2a" d="M30 11h10l-2.9 6H27Z"/>
+</svg>
